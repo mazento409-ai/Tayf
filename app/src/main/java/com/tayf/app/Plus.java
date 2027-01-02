@@ -11,9 +11,13 @@ import android.view.*;
 import android.widget.*;
 
 public class Plus extends Panel {
+  Board board;
   @Override void open(boolean right) {
+    board = null;
     super.open(right);
     View root = panel;
+    View.OnClickListener tap = v -> { if (board != null && board.editing) board.edit(false); else close(); };
+    rows.setOnClickListener(tap); root.setOnClickListener(tap);
     WindowManager.LayoutParams p = (WindowManager.LayoutParams) root.getLayoutParams();
     wm.removeViewImmediate(root);
     View scroll = ((ViewGroup) root).getChildAt(0);
@@ -44,29 +48,39 @@ public class Plus extends Panel {
     panel = shell; wm.addView(shell, p); follow(0);
   }
   boolean onSlider(MotionEvent e) {
-    for (int i = 0; i < rows.getChildCount(); i++) {
-      if (!(rows.getChildAt(i) instanceof ViewGroup)) continue;
-      ViewGroup g = (ViewGroup) rows.getChildAt(i);
-      for (int j = 0; j < g.getChildCount(); j++) {
-        Rect box = new Rect();
-        if (g.getChildAt(j) instanceof GlassSlider && g.getChildAt(j).getGlobalVisibleRect(box)
-            && box.contains((int) e.getRawX(), (int) e.getRawY())) return true;
-      }
+    if (board == null) return false;
+    if (board.editing) return true;
+    for (Board.Tile t : board.tiles) {
+      Rect box = new Rect();
+      if ((t.key.equals("sun") || t.key.equals("vol")) && t.getGlobalVisibleRect(box) && box.contains((int) e.getRawX(), (int) e.getRawY())) return true;
     }
     return false;
   }
   @Override void controls(LinearLayout c) {
-    super.controls(c);
-    TextView head = (TextView) c.getChildAt(0);
-    head.setText(head.getText().toString().replaceAll("\\s+\\d+%$", ""));
-    View wifi = ((ViewGroup) c.getChildAt(1)).getChildAt(0);
-    wifi.setOnLongClickListener(v -> { wifiList(); return true; });
-    View music = ((ViewGroup) c.getChildAt(2)).getChildAt(0);
-    music.setOnLongClickListener(v -> { player(); return true; });
-    c.addView(new Battery(), 1, new LinearLayout.LayoutParams(dp(48), dp(22)));
+    TextView head = new TextView(this); head.setTextColor(-1); head.setTextSize(15); head.setPadding(dp(8), 0, dp(8), dp(8));
+    head.setText(new java.text.SimpleDateFormat("EEEE d MMMM").format(new java.util.Date()) + "\n"
+      + ((android.telephony.TelephonyManager) getSystemService(TELEPHONY_SERVICE)).getNetworkOperatorName());
     LinearLayout plus = row(c, dp(44));
-    tile(plus, "＋", 22, () -> { close(); startActivity(new Intent(this, Editor.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); });
-    c.removeView(plus); c.addView(plus, 0);
+    tile(plus, "＋", 22, this::picker);
+    c.addView(head);
+    c.addView(new Battery(), new LinearLayout.LayoutParams(dp(48), dp(22)));
+    board = new Board(this); c.addView(board, -1, -2);
+    c.setOnLongClickListener(v -> { board.edit(true); return true; });
+  }
+  void picker() {
+    rows.removeAllViews();
+    String[] extra = {"wifi", "Wi-Fi", "data", "البيانات", "music", "الموسيقى", "sun", "السطوع", "vol", "الصوت"};
+    java.util.List<String> keys = new java.util.ArrayList<>(java.util.Arrays.asList(("wifi,data,music,sun,vol," + Keys.ALL).split(",")));
+    for (int i = 0; i < keys.size(); i++) {
+      String key = keys.get(i);
+      if (board.has(key)) continue;
+      String name = i < 5 ? extra[i * 2 + 1] : Keys.name(key);
+      tile(row(rows, dp(60)), "＋ " + name, 15, () -> {
+        board.put(key, key.equals("music") ? 2 : 1, key.equals("sun") || key.equals("vol") || key.equals("music") ? 2 : 1);
+        board.save(); close();
+      });
+    }
+    if (rows.getChildCount() == 0) tile(row(rows, dp(60)), "كل الأزرار مضافة", 15, this::close);
   }
   @Override void notes(LinearLayout c) {
     super.notes(c);

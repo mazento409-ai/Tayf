@@ -15,7 +15,14 @@ public class Main extends Activity {
     box.setBackgroundColor(0xFF000000); setContentView(box);
     ImageView logo = new ImageView(this); logo.setImageResource(R.mipmap.icon);
     box.addView(logo, -1, 320);
-    logo.setScaleX(0); logo.setScaleY(0); logo.animate().scaleX(1).scaleY(1).setDuration(700);
+    logo.setScaleX(0); logo.setScaleY(0); logo.setRotation(-180);
+    logo.animate().scaleX(1).scaleY(1).rotation(0).setDuration(900)
+      .setInterpolator(new android.view.animation.OvershootInterpolator()).withEndAction(() -> {
+        android.animation.ObjectAnimator fly = android.animation.ObjectAnimator.ofFloat(logo, "translationY", 0, -35);
+        fly.setDuration(1100); fly.setRepeatCount(-1); fly.setRepeatMode(2); fly.start();
+        android.animation.ObjectAnimator wave = android.animation.ObjectAnimator.ofFloat(logo, "rotation", 0, 16, -12, 16, 0, 0, 0, 0, 0);
+        wave.setDuration(2800); wave.setRepeatCount(-1); wave.start();
+      });
     add("🎛 تعديل الكنترول سنتر والدارك مود", () -> startActivity(new Intent(this, Editor.class)));
     add("١. تعديل إعدادات النظام", () -> startActivity(new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + getPackageName()))));
     add("٢. خدمة إمكانية الوصول", () -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));

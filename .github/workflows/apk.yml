@@ -1,11 +1,25 @@
 name: APK
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -o Tayf.zip
+      - name: unpack
+        run: |
+          if [ -f Tayf.zip ]; then
+            unzip -oq Tayf.zip
+            rm -rf Tayf/.github app build.gradle settings.gradle gradle.properties Plus.java
+            cp -r Tayf/. .
+            rm -rf Tayf Tayf.zip
+            git config user.name github-actions
+            git config user.email github-actions@github.com
+            git add -A
+            git commit -m "unpack Tayf"
+            git push
+          fi
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -14,8 +28,7 @@ jobs:
         with:
           gradle-version: '8.7'
       - run: gradle assembleDebug
-        working-directory: Tayf
       - uses: actions/upload-artifact@v4
         with:
           name: Tayf-apk
-          path: Tayf/app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/debug/*.apk
